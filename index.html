@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="まさコア">
+<meta name="theme-color" content="#fff4ec">
+<title>まさコア スタンプカード</title>
+<style>
+:root{
+  --bg:#fff4ec; --card:#ffffff; --ink:#4a3328; --sub:#9a7f70;
+  --accent:#ff7a59; --accent2:#ffb703; --line:#f1ddd0; --ok:#3aa675;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px);max-width:480px;margin:0 auto}
+h1{font-size:22px;margin:4px 0 2px;text-align:center;letter-spacing:.04em}
+.tag{text-align:center;color:var(--sub);font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 4px 18px rgba(120,70,40,.08);margin-bottom:14px}
+.cardhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.cardhead b{font-size:15px}
+.cardhead span{font-size:13px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.slot{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:11px;color:var(--sub);position:relative;background:#fffaf6}
+.slot .n{font-size:12px}
+.slot.mile{border-color:var(--accent2)}
+.slot.mile .rw{font-size:20px;line-height:1}
+.slot.on{border:2px solid var(--accent);background:linear-gradient(135deg,#ffe3d6,#ffd0bd);color:var(--accent)}
+.slot.on .st{font-size:24px;line-height:1;animation:pop .35s ease-out}
+.slot.on.mile .rw{font-size:12px}
+@keyframes pop{0%{transform:scale(.2) rotate(-30deg)}70%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1)}}
+button{font:inherit;border:0;cursor:pointer}
+.big{width:100%;padding:18px;border-radius:16px;font-size:18px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,var(--accent),#ff5a3c);box-shadow:0 6px 16px rgba(255,90,60,.3)}
+.big:active{transform:scale(.98)}
+.big[disabled]{background:#d9cbc2;box-shadow:none;cursor:default}
+.note{text-align:center;font-size:12px;color:var(--sub);margin-top:8px}
+.reward{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.reward:first-of-type{border-top:0}
+.reward .ic{font-size:28px}
+.reward .tx{flex:1;font-size:14px}
+.reward .tx small{display:block;color:var(--sub);font-size:11px}
+.reward button{background:var(--ok);color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700}
+.done{color:var(--sub);font-size:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.link{background:none;color:var(--sub);text-decoration:underline;font-size:12px;padding:6px}
+.stats{display:flex;justify-content:space-around;text-align:center}
+.stats div b{display:block;font-size:22px}
+.stats div span{font-size:11px;color:var(--sub)}
+dialog{border:0;border-radius:20px;padding:18px;width:min(92vw,420px);color:var(--ink)}
+dialog::backdrop{background:rgba(60,30,15,.4)}
+dialog h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+textarea{height:90px;font-size:12px}
+.dbtn{margin-top:12px;display:flex;gap:8px;justify-content:flex-end}
+.dbtn button{padding:10px 14px;border-radius:10px;background:#f3e6dc;color:var(--ink);font-weight:600}
+.dbtn button.pri{background:var(--accent);color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);
+  background:#4a3328;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:.25s}
+.toast.show{opacity:1}
+.burst{position:fixed;pointer-events:none;font-size:22px;animation:fly 1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.warn{font-size:11px;color:var(--sub);line-height:1.6}
+</style>
+</head>
+<body>
+<h1>💪 まさコア スタンプカード</h1>
+<div class="tag" id="tag"></div>
+
+<div class="card">
+  <div class="cardhead"><b id="cardTitle"></b><span id="cardCount"></span></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<button class="big" id="stampBtn">今日のスタンプを押す</button>
+<div class="note" id="stampNote">スタンプは1日1個まで</div>
+
+<div class="card" style="margin-top:14px" id="rewardCard">
+  <div class="cardhead"><b>🎁 ご褒美</b><span id="rwHint"></span></div>
+  <div id="rewards"></div>
+</div>
+
+<div class="card">
+  <div class="stats">
+    <div><b id="sTotal">0</b><span>通算スタンプ</span></div>
+    <div><b id="sStreak">0</b><span>連続日数</span></div>
+    <div><b id="sCards">0</b><span>達成カード</span></div>
+  </div>
+</div>
+
+<div class="row" style="justify-content:center">
+  <button class="link" id="undoBtn">今日のスタンプを取り消す</button>
+  <button class="link" id="setBtn">ご褒美の設定</button>
+  <button class="link" id="bkBtn">バックアップ</button>
+</div>
+
+<dialog id="setDlg">
+  <h2>ご褒美の設定</h2>
+  <label>小ご褒美（5個・10個）</label><input id="inSmall" maxlength="30">
+  <label>大ご褒美（15個）</label><input id="inBig" maxlength="30">
+  <div class="dbtn"><button id="setCancel">閉じる</button><button class="pri" id="setSave">保存</button></div>
+</dialog>
+
+<dialog id="bkDlg">
+  <h2>バックアップ / 復元</h2>
+  <div class="warn">機種変更やデータ消失に備えて、下のコードをLINEなどに保存しておけます。復元するときは貼り付けて「復元」を押します。</div>
+  <label>バックアップコード</label>
+  <textarea id="bkText"></textarea>
+  <div class="dbtn"><button id="bkCopy">コピー</button><button id="bkRestore">復元</button><button class="pri" id="bkClose">閉じる</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var KEY='masacore_v1';
+  var PER_CARD=15, MILES=[5,10,15];
+  var mem=null;
+
+  function today(){
+    var d=new Date();
+    var m=('0'+(d.getMonth()+1)).slice(-2), dd=('0'+d.getDate()).slice(-2);
+    return d.getFullYear()+'-'+m+'-'+dd;
+  }
+  function defaults(){return {stamps:[],claimed:{},small:'甘いもの（ケーキ・スイーツ）',big:'焼肉'};}
+  function load(){
+    try{var s=localStorage.getItem(KEY); if(s){var o=JSON.parse(s); return Object.assign(defaults(),o);}}catch(e){}
+    return mem||defaults();
+  }
+  function save(){
+    mem=state;
+    try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+  }
+  var state=load();
+
+  function $(id){return document.getElementById(id);}
+  function toast(t){var e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){e.classList.remove('show');},2200);}
+
+  function dayNum(s){var p=s.split('-');return Math.round(Date.UTC(+p[0],+p[1]-1,+p[2])/86400000);}
+  function streak(){
+    var st=state.stamps; if(!st.length) return 0;
+    var last=st[st.length-1], t=today();
+    if(dayNum(t)-dayNum(last)>1) return 0;
+    var c=1;
+    for(var i=st.length-1;i>0;i--){ if(dayNum(st[i])-dayNum(st[i-1])===1) c++; else break; }
+    return c;
+  }
+  function rewardName(m){return m===PER_CARD?state.big:state.small;}
+  function rewardIcon(m){return m===PER_CARD?'🥩':'🍰';}
+
+  function render(){
+    var n=state.stamps.length;
+    var k=n>0?Math.floor((n-1)/PER_CARD):0;
+    var inCard=n-k*PER_CARD; if(n===0) inCard=0;
+    $('tag').textContent='5個で小ご褒美 ・ 15個で大ご褒美（'+state.big+'）';
+    $('cardTitle').textContent='カード No.'+(k+1);
+    $('cardCount').textContent=inCard+' / '+PER_CARD;
+
+    var g=$('grid'); g.textContent='';
+    for(var i=1;i<=PER_CARD;i++){
+      var d=document.createElement('div');
+      var mile=MILES.indexOf(i)>=0;
+      d.className='slot'+(mile?' mile':'')+(i<=inCard?' on':'');
+      if(i<=inCard){
+        var st=document.createElement('div'); st.className='st'; st.textContent='💪'; d.appendChild(st);
+        if(mile){var r=document.createElement('div');r.className='rw';r.textContent=rewardIcon(i);d.appendChild(r);}
+      }else if(mile){
+        var r2=document.createElement('div');r2.className='rw';r2.textContent=rewardIcon(i);d.appendChild(r2);
+        var nn=document.createElement('div');nn.className='n';nn.textContent=i;d.appendChild(nn);
+      }else{
+        var n2=document.createElement('div');n2.className='n';n2.textContent=i;d.appendChild(n2);
+      }
+      g.appendChild(d);
+    }
+
+    var did=state.stamps.length&&state.stamps[state.stamps.length-1]===today();
+    var b=$('stampBtn');
+    b.disabled=!!did;
+    b.textContent=did?'✅ 今日のスタンプは押したよ！':'今日のスタンプを押す';
+    $('stampNote').textContent=did?'また明日がんばろう💪':'スタンプは1日1個まで';
+    $('undoBtn').style.display=did?'':'none';
+
+    // rewards
+    var box=$('rewards'); box.textContent='';
+    var pending=0, any=false;
+    var totalCards=Math.floor((n-1)/PER_CARD)+1; if(n===0) totalCards=0;
+    for(var c=0;c<totalCards;c++){
+      MILES.forEach(function(m){
+        var need=c*PER_CARD+m;
+        if(n>=need){
+          any=true;
+          var key=c+'-'+m, got=state.claimed[key];
+          if(!got) pending++;
+          var row=document.createElement('div');row.className='reward';
+          var ic=document.createElement('div');ic.className='ic';ic.textContent=rewardIcon(m);
+          var tx=document.createElement('div');tx.className='tx';
+          tx.textContent=rewardName(m);
+          var sm=document.createElement('small');sm.textContent='カードNo.'+(c+1)+' の'+m+'個目'+(got?'（'+got+' にもらった）':'');
+          tx.appendChild(sm);
+          row.appendChild(ic);row.appendChild(tx);
+          if(got){var dn=document.createElement('div');dn.className='done';dn.textContent='済';row.appendChild(dn);}
+          else{
+            var bt=document.createElement('button');bt.textContent='もらった！';
+            bt.onclick=function(){state.claimed[key]=today();save();render();toast('ご褒美ゲット🎉 おめでとう！');burst();};
+            row.appendChild(bt);
+          }
+          box.appendChild(row);
+        }
+      });
+    }
+    if(!any){
+      var e=document.createElement('div');e.className='done';e.style.padding='6px 0';
+      var next=5-(n%5===0&&n>0?5:n%5);
+      e.textContent='あと'+(n===0?5:next)+'個で最初のご褒美！';
+      box.appendChild(e);
+    }
+    $('rwHint').textContent=pending?('受け取り待ち '+pending+'件'):'';
+
+    $('sTotal').textContent=n;
+    $('sStreak').textContent=streak();
+    $('sCards').textContent=Math.floor(n/PER_CARD);
+  }
+
+  function burst(){
+    var em=['💪','✨','🎉','🔥','⭐'];
+    for(var i=0;i<14;i++){
+      var s=document.createElement('div');s.className='burst';
+      s.textContent=em[i%em.length];
+      s.style.left='50%';s.style.top='55%';
+      s.style.setProperty('--dx',((Math.random()-.5)*320)+'px');
+      s.style.setProperty('--dy',(-80-Math.random()*260)+'px');
+      s.style.setProperty('--r',((Math.random()-.5)*360)+'deg');
+      document.body.appendChild(s);
+      (function(x){setTimeout(function(){x.remove();},1100);})(s);
+    }
+  }
+
+  $('stampBtn').onclick=function(){
+    var t=today();
+    if(state.stamps.length&&state.stamps[state.stamps.length-1]===t){toast('今日はもう押したよ');return;}
+    state.stamps.push(t);save();render();burst();
+    var n=state.stamps.length;
+    if(n%PER_CARD===0) toast('🎉 15個達成！大ご褒美（'+state.big+'）🥩');
+    else if(n%5===0) toast('🍰 5個達成！小ご褒美をゲット');
+    else toast('スタンプ '+n+'個目！');
+  };
+  $('undoBtn').onclick=function(){
+    if(state.stamps.length&&state.stamps[state.stamps.length-1]===today()){
+      // 取り消すと未受け取りの条件が崩れる場合は、対応する受け取り記録も消す
+      var n=state.stamps.length;
+      var k=Math.floor((n-1)/PER_CARD), m=n-k*PER_CARD;
+      if(MILES.indexOf(m)>=0) delete state.claimed[k+'-'+m];
+      state.stamps.pop();save();render();toast('今日のスタンプを取り消しました');
+    }
+  };
+
+  $('setBtn').onclick=function(){$('inSmall').value=state.small;$('inBig').value=state.big;$('setDlg').showModal();};
+  $('setCancel').onclick=function(){$('setDlg').close();};
+  $('setSave').onclick=function(){
+    state.small=$('inSmall').value.trim()||'小ご褒美';
+    state.big=$('inBig').value.trim()||'大ご褒美';
+    save();render();$('setDlg').close();toast('保存しました');
+  };
+
+  function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
+  function dec(s){return JSON.parse(decodeURIComponent(escape(atob(s.trim()))));}
+  $('bkBtn').onclick=function(){$('bkText').value=enc(state);$('bkDlg').showModal();};
+  $('bkClose').onclick=function(){$('bkDlg').close();};
+  $('bkCopy').onclick=function(){
+    var ta=$('bkText');ta.select();
+    try{navigator.clipboard.writeText(ta.value).then(function(){toast('コピーしました');},function(){document.execCommand('copy');toast('コピーしました');});}
+    catch(e){try{document.execCommand('copy');toast('コピーしました');}catch(e2){toast('長押しでコピーしてね');}}
+  };
+  $('bkRestore').onclick=function(){
+    try{
+      var o=dec($('bkText').value);
+      if(!o||!Array.isArray(o.stamps)) throw 0;
+      state=Object.assign(defaults(),o);save();render();$('bkDlg').close();toast('復元しました');
+    }catch(e){toast('コードが正しくありません');}
+  };
+
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){render();}});
+  render();
+})();
+</script>
+</body>
+</html>
